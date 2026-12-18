@@ -4,14 +4,14 @@ import numpy as np
 # Dates CSV mein text jaisi hoti hain. parse_dates unhe asli date banata hai, taaki minus kar sakein.
 df = pd.read_csv('Health_Care\Dataset\healthcare_raw.csv', parse_dates=['admission_date','discharge_date'])
 print(df.isna().sum())
+
 # Duplicate hatana
 # Ek record do baar ho to ginti galat hoti hai. admission_id har row mein alag hai, isliye use chhod kar compare karte hain.
-
 same = df.columns.drop('admission_id')
 print('Duplicates : ',df.duplicated(subset=same).sum())
 df = df.drop_duplicates(subset=same)
 
-# Gender ek jaisa karn a 
+# Gender ek jaisa karna 
 df['gender'] = df['gender'].str.strip().str.title().fillna('Unknown')
 
 

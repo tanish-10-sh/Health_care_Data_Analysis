@@ -1,6 +1,5 @@
 import pandas as pd
 import numpy as np
-import matplotlib
 
 # Dates CSV mein text jaisi hoti hain. parse_dates unhe asli date banata hai, taaki minus kar sakein.
 df = pd.read_csv('Health_Care\Dataset\healthcare_raw.csv', parse_dates=['admission_date','discharge_date'])

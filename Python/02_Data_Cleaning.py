@@ -11,15 +11,14 @@ same = df.columns.drop('admission_id')
 print('Duplicates : ',df.duplicated(subset=same).sum())
 df = df.drop_duplicates(subset=same)
 
-# Gender ek jaisa karna
-# male,  Male aur MALE computer ke liye alag hain. strip extra space hatata hai, title pehla akshar bada karta hai, aur fillna khaali jagah bharta hai.
+# Gender ek jaisa karn a 
 df['gender'] = df['gender'].str.strip().str.title().fillna('Unknown')
 
-# Khaali age bharna
+
 # Median yaani beech wali value. Ispar bahut badi ya chhoti values ka asar kam hota hai.
 df['age'] = df['age'].fillna(df['age'].median()).astype(int)
 
-# Galat values hatana
+# Galat values hatana 
 # Bill negative nahi ho sakta, aur discharge admission se pehle nahi ho sakta.
 df=df[df['bill_amount'] >= 0]
 df=df[df['discharge_date']>= df['admission_date']].copy()

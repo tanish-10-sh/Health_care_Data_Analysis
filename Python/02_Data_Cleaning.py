@@ -19,7 +19,7 @@ df['gender'] = df['gender'].str.strip().str.title().fillna('Unknown')
 # Median yaani beech wali value. Ispar bahut badi ya chhoti values ka asar kam hota hai.
 df['age'] = df['age'].fillna(df['age'].median()).astype(int)
 
-# Galat values hatana
+# Galat values hatana 
 # Bill negative nahi ho sakta, aur discharge admission se pehle nahi ho sakta.
 df=df[df['bill_amount'] >= 0]
 df=df[df['discharge_date']>= df['admission_date']].copy()

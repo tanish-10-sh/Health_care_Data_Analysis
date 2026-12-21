@@ -77,38 +77,73 @@ fig.suptitle(
 # ---------------------------------
 # 5. DISEASE-WISE ADMISSIONS
 # ---------------------------------
+# DISEASE-WISE ADMISSIONS
+
 disease_count = df["disease"].value_counts().sort_values()
 
 bars = ax1.barh(
     disease_count.index,
     disease_count.values,
-    color="#70B7A3"
+    color="#70B7A3",
+    height=0.65
 )
 
-ax1.bar_label(bars, fmt="%.0f", padding=4, fontsize=9)
+ax1.bar_label(bars, fmt="%.0f", padding=8, fontsize=9)
+
 ax1.set_title("Disease-wise Patient Admissions", fontsize=14, fontweight="bold")
 ax1.set_xlabel("Number of Patients")
 ax1.set_ylabel("Disease")
+
+ax1.set_xlim(0, disease_count.max() * 1.18)
+ax1.tick_params(axis="y", labelsize=10, pad=8)
 ax1.grid(axis="x", alpha=0.2)
 ax1.set_axisbelow(True)
 
 # ---------------------------------
 # 6. AGE GROUP ANALYSIS
 # ---------------------------------
-age_count = df["age_group"].value_counts()
+# AGE GROUP VS DISEASE ANALYSIS
 
-bars = ax2.bar(
-    age_count.index.astype(str),
-    age_count.values,
-    color="#70B7A3",
+age_disease = pd.crosstab(
+    df["age_group"],
+    df["disease"]
+)
+
+colors = [
+    "#3498DB",
+    "#E67E22",
+    "#2ECC71",
+    "#E74C3C",
+    "#9B59B6",
+    "#F1C40F"
+]
+
+age_disease.plot(
+    kind="bar",
+    stacked=True,
+    ax=ax2,
+    color=colors,
     width=0.65
 )
 
-ax2.bar_label(bars, fmt="%.0f", padding=4, fontsize=9)
-ax2.set_title("Patient Distribution by Age Group", fontsize=14, fontweight="bold")
+ax2.set_title(
+    "Age Group-wise Disease Distribution",
+    fontsize=14,
+    fontweight="bold"
+)
+
 ax2.set_xlabel("Age Group")
 ax2.set_ylabel("Number of Patients")
-ax2.tick_params(axis="x", rotation=0)
+
+ax2.tick_params(axis="x", rotation=0, labelsize=9)
+
+ax2.legend(
+    title="Disease",
+    fontsize=8,
+    title_fontsize=9,
+    loc="upper right"
+)
+
 ax2.grid(axis="y", alpha=0.2)
 ax2.set_axisbelow(True)
 

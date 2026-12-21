@@ -36,7 +36,7 @@ print('Median age:', np.median(df['age']))
 print('Sabse bada bill:', np.max(df['bill_amount']))
 print('Bill std deviation:', np.std(df['bill_amount']))
 
-# Save aur check
+# Save aur check no issue
 df.to_csv('Health_Care\Dataset\healthcare_clean.csv',index=False)
 print(df.shape)
 print(df.isna().sum())

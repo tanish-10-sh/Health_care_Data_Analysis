@@ -96,29 +96,6 @@ for i, value in enumerate(age.values):
         fontsize=9
     )
 
-# =====================================
-# 5. GENDER DISTRIBUTION
-# =====================================
-
-gender = df["gender"].value_counts()
-
-axes[0, 2].pie(
-    gender.values,
-    labels=gender.index,
-    autopct="%1.1f%%",
-    startangle=90,
-    wedgeprops={
-        "width": 0.42,
-        "edgecolor": "white"
-    },
-    textprops={"fontsize": 10}
-)
-
-axes[0, 2].set_title(
-    "Gender Distribution",
-    fontsize=14,
-    fontweight="bold"
-)
 
 # =====================================
 # 6. GENDER VS DISEASE
@@ -253,16 +230,18 @@ for i, value in enumerate(stay.values):
         fontsize=9
     )
 
-# =====================================
-# 9. FINAL FORMATTING
-# =====================================
+
 # FINAL FORMATTING
 
 for ax in axes.flat:
-    ax.set_title(ax.get_title(), pad=12)
-    ax.grid(axis="y", alpha=0.25)
+    ax.grid(False)
 
-plt.tight_layout(rect=[0, 0, 1, 0.97])
+plt.tight_layout(
+    pad=3,
+    h_pad=3,
+    w_pad=3,
+    rect=[0, 0, 1, 0.96]
+)
 
 plt.savefig(
     "Health_Care/Charts/Healthcare_Dashboard.png",
@@ -274,4 +253,4 @@ plt.savefig(
 plt.show()
 plt.close()
 
-print("Professional Healthcare Dashboard Created!")
+print("Healthcare Dashboard Created Successfully!")

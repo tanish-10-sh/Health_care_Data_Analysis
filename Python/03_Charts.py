@@ -51,13 +51,13 @@ discharges = discharges.reindex(all_months, fill_value=0)
 # ---------------------------------
 # 4. DASHBOARD LAYOUT
 # ---------------------------------
-fig = plt.figure(figsize=(22, 13))
+fig = plt.figure(figsize=(24, 15))
 
 gs = fig.add_gridspec(
     2, 6,
     height_ratios=[1, 1],
-    hspace=0.38,
-    wspace=0.55
+    hspace=0.55,
+    wspace=0.85
 )
 
 ax1 = fig.add_subplot(gs[0, 0:2])
@@ -100,6 +100,7 @@ ax1.grid(axis="x", alpha=0.2)
 ax1.set_axisbelow(True)
 
 
+
 # AGE GROUP VS DISEASE - GROUPED BAR CHART
 
 age_disease = pd.crosstab(
@@ -125,28 +126,36 @@ age_disease.plot(
     stacked=False,
     ax=ax2,
     color=[colors.get(col, "#95A5A6") for col in age_disease.columns],
-    width=0.8
+    width=0.65
 )
 
 ax2.set_title(
     "Age Group-wise Disease Distribution",
-    fontsize=14,
-    fontweight="bold"
+    fontsize=13,
+    fontweight="bold",
+    pad=12
 )
 
-ax2.set_xlabel("Age Group")
+ax2.set_xlabel("Age Group", labelpad=8)
 ax2.set_ylabel("Number of Patients")
 
-ax2.tick_params(axis="x", rotation=0)
+ax2.tick_params(axis="x", rotation=0, labelsize=9)
+
+# Legend ko graph ke neeche shift karo
 ax2.legend(
     title="Disease",
     fontsize=8,
-    loc="upper left",
-    bbox_to_anchor=(1.01, 1)
+    title_fontsize=9,
+    loc="upper center",
+    bbox_to_anchor=(0.5, -0.20),
+    ncol=3,
+    frameon=False
 )
 
 ax2.grid(axis="y", alpha=0.2)
 ax2.set_axisbelow(True)
+ax2.margins(x=0.08)
+
 
 
 # ---------------------------------
@@ -172,18 +181,30 @@ ax3.plot(
     color="#F28B65"
 )
 
-ax3.set_title("Monthly Admissions vs Discharges", fontsize=14, fontweight="bold")
+ax3.set_title(
+    "Monthly Admissions vs Discharges",
+    fontsize=14,
+    fontweight="bold"
+)
+
 ax3.set_xlabel("Year")
 ax3.set_ylabel("Number of Patients")
 
-# Show year labels instead of every month
-ax3.xaxis.set_major_locator(mdates.YearLocator())
+# Year labels ko readable rakho
+ax3.xaxis.set_major_locator(mdates.YearLocator(1))
 ax3.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
 
-ax3.tick_params(axis="x", rotation=0, labelsize=9)
-ax3.legend(loc="best", fontsize=9)
-ax3.grid(alpha=0.2)
+ax3.tick_params(axis="x", rotation=0, labelsize=8)
+
+ax3.legend(
+    loc="upper right",
+    fontsize=8,
+    frameon=True
+)
+
+ax3.grid(axis="y", alpha=0.2)
 ax3.set_axisbelow(True)
+ax3.margins(x=0.05)
 
 # ---------------------------------
 # 8. GENDER-WISE DISEASE ANALYSIS

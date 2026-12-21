@@ -2,261 +2,240 @@
 import os
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 import matplotlib.dates as mdates
 
-# =====================================
-# 1. PROJECT PATHS
-# =====================================
-
+# ---------------------------------
+# 1. PATH SETUP
+# ---------------------------------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-DATA_PATH = os.path.join(
-    BASE_DIR, "Dataset", "healthcare_clean.csv"
-)
-
+DATA_PATH = os.path.join(BASE_DIR, "Dataset", "healthcare_clean.csv")
 OUTPUT_DIR = os.path.join(BASE_DIR, "Charts")
+
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-df = pd.read_csv(
-    DATA_PATH,
-    parse_dates=["admission_date", "discharge_date"]
+# ---------------------------------
+# 2. LOAD DATA
+# ---------------------------------
+df = pd.read_csv(DATA_PATH)
+
+df["admission_date"] = pd.to_datetime(df["admission_date"], errors="coerce")
+df["discharge_date"] = pd.to_datetime(df["discharge_date"], errors="coerce")
+
+# ---------------------------------
+# 3. MONTHLY DATA
+# ---------------------------------
+admissions = (
+    df.dropna(subset=["admission_date"])
+    .set_index("admission_date")
+    .resample("MS")
+    .size()
 )
 
-sns.set_theme(style="whitegrid", context="notebook")
-sns.set_palette("Set2")
+discharges = (
+    df.dropna(subset=["discharge_date"])
+    .set_index("discharge_date")
+    .resample("MS")
+    .size()
+)
 
-# =====================================
-# 2. DASHBOARD LAYOUT
-# =====================================
+all_months = pd.date_range(
+    start=min(admissions.index.min(), discharges.index.min()),
+    end=max(admissions.index.max(), discharges.index.max()),
+    freq="MS"
+)
 
-fig, axes = plt.subplots(2, 3, figsize=(20, 12))
+admissions = admissions.reindex(all_months, fill_value=0)
+discharges = discharges.reindex(all_months, fill_value=0)
+
+# ---------------------------------
+# 4. DASHBOARD LAYOUT
+# ---------------------------------
+fig = plt.figure(figsize=(22, 13))
+
+gs = fig.add_gridspec(
+    2, 6,
+    height_ratios=[1, 1],
+    hspace=0.38,
+    wspace=0.55
+)
+
+ax1 = fig.add_subplot(gs[0, 0:2])
+ax2 = fig.add_subplot(gs[0, 2:4])
+ax3 = fig.add_subplot(gs[0, 4:6])
+
+ax4 = fig.add_subplot(gs[1, 0:3])
+ax5 = fig.add_subplot(gs[1, 3:6])
 
 fig.suptitle(
     "HEALTHCARE DATA ANALYTICS DASHBOARD",
-    fontsize=22,
-    fontweight="bold"
+    fontsize=24,
+    fontweight="bold",
+    y=0.98
 )
 
-# =====================================
-# 3. DISEASE ANALYSIS
-# =====================================
+# ---------------------------------
+# 5. DISEASE-WISE ADMISSIONS
+# ---------------------------------
+disease_count = df["disease"].value_counts().sort_values()
 
-disease = df["disease"].value_counts().sort_values()
-
-sns.barplot(
-    x=disease.values,
-    y=disease.index,
-    ax=axes[0, 0]
+bars = ax1.barh(
+    disease_count.index,
+    disease_count.values,
+    color="#70B7A3"
 )
 
-axes[0, 0].set_title("Disease-wise Patient Admissions",
-                     fontsize=13, fontweight="bold")
-axes[0, 0].set_xlabel("Number of Patients")
-axes[0, 0].set_ylabel("Disease")
+ax1.bar_label(bars, fmt="%.0f", padding=4, fontsize=9)
+ax1.set_title("Disease-wise Patient Admissions", fontsize=14, fontweight="bold")
+ax1.set_xlabel("Number of Patients")
+ax1.set_ylabel("Disease")
+ax1.grid(axis="x", alpha=0.2)
+ax1.set_axisbelow(True)
 
-for i, value in enumerate(disease.values):
-    axes[0, 0].text(value, i, f" {value:,}", va="center")
+# ---------------------------------
+# 6. AGE GROUP ANALYSIS
+# ---------------------------------
+age_count = df["age_group"].value_counts()
 
-# =====================================
-# 4. AGE GROUP ANALYSIS
-# =====================================
-
-age = df["age_group"].value_counts()
-
-sns.barplot(
-    x=age.index,
-    y=age.values,
-    ax=axes[0, 1]
+bars = ax2.bar(
+    age_count.index.astype(str),
+    age_count.values,
+    color="#70B7A3",
+    width=0.65
 )
 
-axes[0, 1].set_title("Patient Distribution by Age Group",
-                     fontsize=13, fontweight="bold")
-axes[0, 1].set_xlabel("Age Group")
-axes[0, 1].set_ylabel("Number of Patients")
+ax2.bar_label(bars, fmt="%.0f", padding=4, fontsize=9)
+ax2.set_title("Patient Distribution by Age Group", fontsize=14, fontweight="bold")
+ax2.set_xlabel("Age Group")
+ax2.set_ylabel("Number of Patients")
+ax2.tick_params(axis="x", rotation=0)
+ax2.grid(axis="y", alpha=0.2)
+ax2.set_axisbelow(True)
 
-for i, value in enumerate(age.values):
-    axes[0, 1].text(i, value, f"{value:,}",
-                    ha="center", va="bottom")
-
-# =====================================
-# 5. GENDER VS DISEASE
-# =====================================
-
-gender_disease = pd.crosstab(
-    df["disease"],
-    df["gender"]
-)
-
-gender_disease.plot(
-    kind="barh",
-    ax=axes[1, 0],
-    width=0.7
-)
-
-axes[1, 0].set_title("Disease Distribution by Gender",
-                     fontsize=13, fontweight="bold")
-axes[1, 0].set_xlabel("Number of Patients")
-axes[1, 0].set_ylabel("Disease")
-axes[1, 0].legend(title="Gender", fontsize=9)
-
-# =====================================
-# 6. MONTHLY ADMISSIONS VS DISCHARGES
-# =====================================
-
-admission_df = df.dropna(subset=["admission_date"])
-discharge_df = df.dropna(subset=["discharge_date"])
-
-admissions = admission_df.groupby(
-    admission_df["admission_date"].dt.to_period("M")
-).size()
-
-discharges = discharge_df.groupby(
-    discharge_df["discharge_date"].dt.to_period("M")
-).size()
-
-monthly = pd.concat(
-    [
-        admissions.rename("Admissions"),
-        discharges.rename("Discharges")
-    ],
-    axis=1
-).fillna(0).sort_index()
-
-monthly.index = monthly.index.to_timestamp()
-
-axes[1, 1].plot(
-    monthly.index,
-    monthly["Admissions"],
+# ---------------------------------
+# 7. MONTHLY ADMISSIONS VS DISCHARGES
+# ---------------------------------
+ax3.plot(
+    admissions.index,
+    admissions.values,
     marker="o",
+    markersize=3,
     linewidth=2,
-    label="Admissions"
+    label="Admissions",
+    color="#58B99C"
 )
 
-axes[1, 1].plot(
-    monthly.index,
-    monthly["Discharges"],
+ax3.plot(
+    discharges.index,
+    discharges.values,
     marker="s",
+    markersize=3,
     linewidth=2,
-    label="Discharges"
+    label="Discharges",
+    color="#F28B65"
 )
 
-axes[1, 1].set_title("Monthly Admissions vs Discharges",
-                     fontsize=13, fontweight="bold")
-axes[1, 1].set_xlabel("Month")
-axes[1, 1].set_ylabel("Number of Patients")
+ax3.set_title("Monthly Admissions vs Discharges", fontsize=14, fontweight="bold")
+ax3.set_xlabel("Year")
+ax3.set_ylabel("Number of Patients")
 
-axes[1, 1].xaxis.set_major_locator(
-    mdates.MonthLocator(interval=3)
+# Show year labels instead of every month
+ax3.xaxis.set_major_locator(mdates.YearLocator())
+ax3.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+
+ax3.tick_params(axis="x", rotation=0, labelsize=9)
+ax3.legend(loc="best", fontsize=9)
+ax3.grid(alpha=0.2)
+ax3.set_axisbelow(True)
+
+# ---------------------------------
+# 8. GENDER-WISE DISEASE ANALYSIS
+# ---------------------------------
+gender_data = pd.crosstab(df["disease"], df["gender"])
+
+gender_data.plot(
+    kind="bar",
+    ax=ax4,
+    color=["#70B7A3", "#F28B65"],
+    width=0.75
 )
 
-axes[1, 1].xaxis.set_major_formatter(
-    mdates.DateFormatter("%b %Y")
-)
+ax4.set_title("Disease Distribution by Gender", fontsize=15, fontweight="bold")
+ax4.set_xlabel("Disease")
+ax4.set_ylabel("Number of Patients")
+ax4.tick_params(axis="x", rotation=0)
+ax4.legend(title="Gender")
+ax4.grid(axis="y", alpha=0.2)
+ax4.set_axisbelow(True)
 
-axes[1, 1].tick_params(axis="x", rotation=35)
-axes[1, 1].legend()
-
-# =====================================
-# 7. AVERAGE HOSPITAL STAY
-# =====================================
-
-stay = (
+# ---------------------------------
+# 9. AVERAGE HOSPITAL STAY
+# ---------------------------------
+avg_stay = (
     df.groupby("disease")["length_of_stay"]
     .mean()
     .sort_values()
 )
 
-sns.barplot(
-    x=stay.values,
-    y=stay.index,
-    ax=axes[1, 2]
+bars = ax5.barh(
+    avg_stay.index,
+    avg_stay.values,
+    color="#70B7A3"
 )
 
-axes[1, 2].set_title("Average Hospital Stay by Disease",
-                     fontsize=13, fontweight="bold")
-axes[1, 2].set_xlabel("Average Stay (Days)")
-axes[1, 2].set_ylabel("Disease")
+ax5.bar_label(bars, fmt="%.2f", padding=4, fontsize=9)
+ax5.set_title("Average Hospital Stay by Disease", fontsize=15, fontweight="bold")
+ax5.set_xlabel("Average Stay (Days)")
+ax5.set_ylabel("Disease")
+ax5.grid(axis="x", alpha=0.2)
+ax5.set_axisbelow(True)
 
-for i, value in enumerate(stay.values):
-    axes[1, 2].text(value, i, f" {value:.2f}", va="center")
-
-# =====================================
-# 8. REMOVE EMPTY GRAPH
-# =====================================
-
-axes[0, 2].axis("off")
-
-# =====================================
-# 9. FINAL FORMATTING
-# =====================================
-
-for ax in axes.flat:
-    if ax.axison:
-        ax.grid(axis="y", alpha=0.2)
-
-plt.tight_layout(
-    pad=3,
-    h_pad=3,
-    w_pad=3,
-    rect=[0, 0, 1, 0.96]
-)
-
-# =====================================
+# ---------------------------------
 # 10. SAVE COMPLETE DASHBOARD
-# =====================================
-
+# ---------------------------------
 dashboard_path = os.path.join(
     OUTPUT_DIR,
     "Healthcare_Dashboard.png"
 )
 
-plt.savefig(
+fig.savefig(
     dashboard_path,
-    dpi=300,
+    dpi=250,
     bbox_inches="tight",
     facecolor="white"
 )
 
-# =====================================
-# 11. SAVE ALL 5 GRAPHS SEPARATELY
-# =====================================
+# ---------------------------------
+# 11. SAVE INDIVIDUAL CHARTS
+# ---------------------------------
+charts = [
+    (ax1, "01_Disease_Analysis.png"),
+    (ax2, "02_Age_Group_Analysis.png"),
+    (ax3, "03_Monthly_Admissions_Discharges.png"),
+    (ax4, "04_Gender_Disease_Analysis.png"),
+    (ax5, "05_Average_Hospital_Stay.png")
+]
 
 fig.canvas.draw()
 renderer = fig.canvas.get_renderer()
 
-chart_names = [
-    "01_Disease_Analysis.png",
-    "02_Age_Group_Analysis.png",
-    "03_Gender_Disease_Analysis.png",
-    "04_Monthly_Admissions_Discharges.png",
-    "05_Average_Hospital_Stay.png"
-]
-
-chart_axes = [
-    axes[0, 0],
-    axes[0, 1],
-    axes[1, 0],
-    axes[1, 1],
-    axes[1, 2]
-]
-
-for ax, filename in zip(chart_axes, chart_names):
-
+for ax, filename in charts:
     bbox = ax.get_tightbbox(renderer).transformed(
         fig.dpi_scale_trans.inverted()
     )
 
     fig.savefig(
         os.path.join(OUTPUT_DIR, filename),
-        bbox_inches=bbox.expanded(1.15, 1.2),
-        dpi=300,
+        bbox_inches=bbox.expanded(1.12, 1.18),
+        dpi=250,
         facecolor="white"
     )
 
-plt.show()
-plt.close()
+print("All charts saved successfully!")
+print("Dashboard:", dashboard_path)
 
-print("Healthcare Dashboard Created Successfully!")
-print("All 5 individual charts saved successfully!")
-print("Complete dashboard saved successfully!")
+# ---------------------------------
+# 12. DISPLAY
+# ---------------------------------
+plt.show()
+plt.close(fig)

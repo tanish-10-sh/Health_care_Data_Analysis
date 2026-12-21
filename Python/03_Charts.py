@@ -3,29 +3,45 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import matplotlib.dates as mdates
 
-# Load Dataset
+# =====================================
+# 1. LOAD DATASET
+# =====================================
+
 df = pd.read_csv(
-    "Dataset\healthcare_clean.csv",
+    "Health_Care/Dataset/healthcare_clean.csv",
     parse_dates=["admission_date", "discharge_date"]
 )
 
 os.makedirs("Health_Care/Charts", exist_ok=True)
 
-sns.set_theme(style="whitegrid", font_scale=0.9)
+sns.set_theme(style="whitegrid", context="notebook")
 
-# Dashboard Layout
-fig, axes = plt.subplots(2, 3, figsize=(20, 12))
+# Professional color palette
+sns.set_palette("Set2")
+
+# =====================================
+# 2. DASHBOARD LAYOUT
+# =====================================
+
+fig, axes = plt.subplots(
+    2, 3,
+    figsize=(21, 13)
+)
 
 fig.suptitle(
-    "HEALTHCARE DATA ANALYSIS DASHBOARD",
-    fontsize=22,
+    "HEALTHCARE DATA ANALYTICS DASHBOARD",
+    fontsize=23,
     fontweight="bold",
     y=1.02
 )
 
-# 1. Disease-wise Admissions - Horizontal Bar
-disease = df["disease"].value_counts()
+# =====================================
+# 3. DISEASE ANALYSIS
+# =====================================
+
+disease = df["disease"].value_counts().sort_values()
 
 sns.barplot(
     x=disease.values,
@@ -33,92 +49,181 @@ sns.barplot(
     ax=axes[0, 0]
 )
 
-axes[0, 0].set_title("Disease-wise Admissions", fontweight="bold")
+axes[0, 0].set_title(
+    "Disease-wise Patient Admissions",
+    fontsize=14,
+    fontweight="bold"
+)
+
 axes[0, 0].set_xlabel("Number of Patients")
 axes[0, 0].set_ylabel("Disease")
 
-# 2. Age Group Distribution - Donut Chart
+for i, value in enumerate(disease.values):
+    axes[0, 0].text(
+        value, i,
+        f" {value:,}",
+        va="center",
+        fontsize=9
+    )
+
+# =====================================
+# 4. AGE GROUP ANALYSIS
+# =====================================
+
 age = df["age_group"].value_counts()
 
-axes[0, 1].pie(
-    age.values,
-    labels=age.index,
+sns.barplot(
+    x=age.index,
+    y=age.values,
+    ax=axes[0, 1]
+)
+
+axes[0, 1].set_title(
+    "Patient Distribution by Age Group",
+    fontsize=14,
+    fontweight="bold"
+)
+
+axes[0, 1].set_xlabel("Age Group")
+axes[0, 1].set_ylabel("Number of Patients")
+
+for i, value in enumerate(age.values):
+    axes[0, 1].text(
+        i, value,
+        f"{value:,}",
+        ha="center",
+        va="bottom",
+        fontsize=9
+    )
+
+# =====================================
+# 5. GENDER DISTRIBUTION
+# =====================================
+
+gender = df["gender"].value_counts()
+
+axes[0, 2].pie(
+    gender.values,
+    labels=gender.index,
     autopct="%1.1f%%",
     startangle=90,
-    wedgeprops={"width": 0.4}
+    wedgeprops={
+        "width": 0.42,
+        "edgecolor": "white"
+    },
+    textprops={"fontsize": 10}
 )
 
-axes[0, 1].set_title("Age Group Distribution", fontweight="bold")
-
-# 3. Gender-wise Disease - Grouped Bar
-gender_data = pd.crosstab(df["disease"], df["gender"])
-
-gender_data.plot(
-    kind="bar",
-    ax=axes[0, 2],
-    width=0.75
+axes[0, 2].set_title(
+    "Gender Distribution",
+    fontsize=14,
+    fontweight="bold"
 )
 
-axes[0, 2].set_title("Gender-wise Disease", fontweight="bold")
-axes[0, 2].set_xlabel("Disease")
-axes[0, 2].set_ylabel("Patients")
-axes[0, 2].tick_params(axis="x", rotation=25)
-axes[0, 2].legend(title="Gender")
+# =====================================
+# 6. GENDER VS DISEASE
+# =====================================
 
-# 4. Monthly Admissions - Line Chart
-monthly_adm = (
+gender_disease = pd.crosstab(
+    df["disease"],
+    df["gender"]
+)
+
+gender_disease.plot(
+    kind="barh",
+    ax=axes[1, 0],
+    width=0.7
+)
+
+axes[1, 0].set_title(
+    "Disease Distribution by Gender",
+    fontsize=14,
+    fontweight="bold"
+)
+
+axes[1, 0].set_xlabel("Number of Patients")
+axes[1, 0].set_ylabel("Disease")
+
+axes[1, 0].legend(
+    title="Gender",
+    fontsize=9
+)
+
+# =====================================
+# 7. MONTHLY ADMISSIONS VS DISCHARGES
+# =====================================
+
+admissions = (
     df.dropna(subset=["admission_date"])
-      .groupby(df["admission_date"].dt.to_period("M"))
+      .groupby(
+          df.dropna(subset=["admission_date"])
+          ["admission_date"].dt.to_period("M")
+      )
       .size()
 )
 
-monthly_adm.index = monthly_adm.index.astype(str)
+discharges_df = df.dropna(subset=["discharge_date"])
 
-axes[1, 0].plot(
-    monthly_adm.index,
-    monthly_adm.values,
+discharges = (
+    discharges_df.groupby(
+        discharges_df["discharge_date"].dt.to_period("M")
+    ).size()
+)
+
+monthly = pd.concat(
+    [
+        admissions.rename("Admissions"),
+        discharges.rename("Discharges")
+    ],
+    axis=1
+).fillna(0).sort_index()
+
+monthly.index = monthly.index.to_timestamp()
+
+axes[1, 1].plot(
+    monthly.index,
+    monthly["Admissions"],
     marker="o",
-    linewidth=2
-)
-
-axes[1, 0].set_title("Monthly Admissions Trend", fontweight="bold")
-axes[1, 0].set_xlabel("Month")
-axes[1, 0].set_ylabel("Admissions")
-axes[1, 0].tick_params(axis="x", rotation=45)
-
-# 5. Monthly Discharges - Area Chart
-monthly_dis = (
-    df.dropna(subset=["discharge_date"])
-      .groupby(df["discharge_date"].dt.to_period("M"))
-      .size()
-)
-
-monthly_dis.index = monthly_dis.index.astype(str)
-
-axes[1, 1].fill_between(
-    range(len(monthly_dis)),
-    monthly_dis.values,
-    alpha=0.3
+    linewidth=2,
+    label="Admissions"
 )
 
 axes[1, 1].plot(
-    range(len(monthly_dis)),
-    monthly_dis.values,
-    marker="o",
-    linewidth=2
+    monthly.index,
+    monthly["Discharges"],
+    marker="s",
+    linewidth=2,
+    label="Discharges"
 )
 
-axes[1, 1].set_xticks(range(len(monthly_dis)))
-axes[1, 1].set_xticklabels(
-    monthly_dis.index,
-    rotation=45
+axes[1, 1].set_title(
+    "Monthly Admissions vs Discharges",
+    fontsize=14,
+    fontweight="bold"
 )
 
-axes[1, 1].set_title("Monthly Discharges Trend", fontweight="bold")
 axes[1, 1].set_xlabel("Month")
-axes[1, 1].set_ylabel("Discharges")
+axes[1, 1].set_ylabel("Number of Patients")
 
-# 6. Average Length of Stay - Horizontal Bar
+axes[1, 1].xaxis.set_major_locator(
+    mdates.MonthLocator(interval=3)
+)
+
+axes[1, 1].xaxis.set_major_formatter(
+    mdates.DateFormatter("%b %Y")
+)
+
+axes[1, 1].tick_params(
+    axis="x",
+    rotation=35
+)
+
+axes[1, 1].legend()
+
+# =====================================
+# 8. AVERAGE HOSPITAL STAY
+# =====================================
+
 stay = (
     df.groupby("disease")["length_of_stay"]
       .mean()
@@ -131,20 +236,41 @@ sns.barplot(
     ax=axes[1, 2]
 )
 
-axes[1, 2].set_title("Average Hospital Stay", fontweight="bold")
-axes[1, 2].set_xlabel("Average Days")
+axes[1, 2].set_title(
+    "Average Hospital Stay by Disease",
+    fontsize=14,
+    fontweight="bold"
+)
+
+axes[1, 2].set_xlabel("Average Stay (Days)")
 axes[1, 2].set_ylabel("Disease")
 
-# Final Layout
-plt.tight_layout()
+for i, value in enumerate(stay.values):
+    axes[1, 2].text(
+        value, i,
+        f" {value:.2f}",
+        va="center",
+        fontsize=9
+    )
+
+# =====================================
+# 9. FINAL FORMATTING
+# =====================================
+
+for ax in axes.flat:
+    ax.title.set_pad(12)
+    ax.grid(axis="y", alpha=0.25)
+
+plt.tight_layout(rect=[0, 0, 1, 0.97])
 
 plt.savefig(
     "Health_Care/Charts/Healthcare_Dashboard.png",
     dpi=300,
-    bbox_inches="tight"
+    bbox_inches="tight",
+    facecolor="white"
 )
 
 plt.show()
 plt.close()
 
-print("Healthcare Dashboard Created Successfully!")
+print("Professional Healthcare Dashboard Created!")

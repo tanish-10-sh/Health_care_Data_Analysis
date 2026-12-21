@@ -99,31 +99,33 @@ ax1.tick_params(axis="y", labelsize=10, pad=8)
 ax1.grid(axis="x", alpha=0.2)
 ax1.set_axisbelow(True)
 
-# ---------------------------------
-# 6. AGE GROUP ANALYSIS
-# ---------------------------------
-# AGE GROUP VS DISEASE ANALYSIS
+
+# AGE GROUP VS DISEASE - GROUPED BAR CHART
 
 age_disease = pd.crosstab(
     df["age_group"],
     df["disease"]
 )
 
-colors = [
-    "#3498DB",
-    "#E67E22",
-    "#2ECC71",
-    "#E74C3C",
-    "#9B59B6",
-    "#F1C40F"
-]
+colors = {
+    "Asthma": "#3498DB",
+    "Cancer": "#E74C3C",
+    "Obesity": "#2ECC71",
+    "Hypertension": "#9B59B6",
+    "Diabetes": "#E67E22",
+    "Arthritis": "#F1C40F"
+}
+
+age_disease = age_disease.reindex(
+    ["0-17", "18-35", "36-50", "51-65", "66+"]
+)
 
 age_disease.plot(
     kind="bar",
-    stacked=True,
+    stacked=False,
     ax=ax2,
-    color=colors,
-    width=0.65
+    color=[colors.get(col, "#95A5A6") for col in age_disease.columns],
+    width=0.8
 )
 
 ax2.set_title(
@@ -135,17 +137,17 @@ ax2.set_title(
 ax2.set_xlabel("Age Group")
 ax2.set_ylabel("Number of Patients")
 
-ax2.tick_params(axis="x", rotation=0, labelsize=9)
-
+ax2.tick_params(axis="x", rotation=0)
 ax2.legend(
     title="Disease",
     fontsize=8,
-    title_fontsize=9,
-    loc="upper right"
+    loc="upper left",
+    bbox_to_anchor=(1.01, 1)
 )
 
 ax2.grid(axis="y", alpha=0.2)
 ax2.set_axisbelow(True)
+
 
 # ---------------------------------
 # 7. MONTHLY ADMISSIONS VS DISCHARGES

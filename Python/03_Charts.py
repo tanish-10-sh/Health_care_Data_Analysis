@@ -21,21 +21,40 @@ sns.set_theme(style="whitegrid", context="notebook")
 # Professional color palette
 sns.set_palette("Set2")
 
-# =====================================
-# 2. DASHBOARD LAYOUT
-# =====================================
 
-fig, axes = plt.subplots(
-    2, 3,
-    figsize=(21, 13)
+# 2. DASHBOARD LAYOUT - 5 GRAPHS
+
+fig = plt.figure(figsize=(20, 12))
+
+gs = fig.add_gridspec(
+    2, 6,
+    hspace=0.40,
+    wspace=0.35
 )
+
+# First row: 2 centered graphs
+# Second row: 3 graphs
+
+axes = [
+    [
+        fig.add_subplot(gs[0, 1:3]),
+        fig.add_subplot(gs[0, 3:5]),
+        None
+    ],
+    [
+        fig.add_subplot(gs[1, 0:2]),
+        fig.add_subplot(gs[1, 2:4]),
+        fig.add_subplot(gs[1, 4:6])
+    ]
+]
 
 fig.suptitle(
     "HEALTHCARE DATA ANALYTICS DASHBOARD",
     fontsize=23,
     fontweight="bold",
-    y=1.02
+    y=0.98
 )
+
 
 # =====================================
 # 3. DISEASE ANALYSIS
@@ -231,16 +250,19 @@ for i, value in enumerate(stay.values):
     )
 
 
+
 # FINAL FORMATTING
 
-for ax in axes.flat:
-    ax.grid(False)
+for row in axes:
+    for ax in row:
+        if ax is not None:
+            ax.grid(False)
 
 plt.tight_layout(
     pad=3,
     h_pad=3,
     w_pad=3,
-    rect=[0, 0, 1, 0.96]
+    rect=[0, 0, 1, 0.95]
 )
 
 plt.savefig(

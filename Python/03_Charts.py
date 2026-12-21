@@ -256,9 +256,10 @@ for i, value in enumerate(stay.values):
 # =====================================
 # 9. FINAL FORMATTING
 # =====================================
+# FINAL FORMATTING
 
 for ax in axes.flat:
-    ax.title.set_pad(12)
+    ax.set_title(ax.get_title(), pad=12)
     ax.grid(axis="y", alpha=0.25)
 
 plt.tight_layout(rect=[0, 0, 1, 0.97])

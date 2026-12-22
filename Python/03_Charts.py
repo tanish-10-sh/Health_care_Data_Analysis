@@ -9,7 +9,7 @@ import matplotlib.dates as mdates
 # ---------------------------------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-DATA_PATH = os.path.join(BASE_DIR, "Dataset", "healthcare_clean_modified.csv")
+DATA_PATH = os.path.join(BASE_DIR, "Dataset", "healthcare_clean_updated.csv")
 OUTPUT_DIR = os.path.join(BASE_DIR, "Charts")
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
